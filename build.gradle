@@ -75,6 +75,12 @@ configure(subprojects - common) {
 
         project.task("pluginZip")
 
+        // Elasticsearch 8.18 replaced the Java SecurityManager with entitlements declared per plugin.
+        // Only 8.18 and 9.0 can still fall back to the SecurityManager; later versions removed it.
+        def (esMajor, esMinor) = esVersion.tokenize('.')*.toInteger()
+        def usesEntitlements = esMajor > 8 || (esMajor == 8 && esMinor >= 18)
+        def usesSecurityManager = !usesEntitlements || esVersion in ['8.18', '9.0']
+
         esRevisions.forEach { revision ->
             def realRevision = revision.replaceAll("-SNAPSHOT", "")
 
@@ -91,7 +97,12 @@ configure(subprojects - common) {
 
                 from configurations.runtimeClasspath
                 from "$buildDir/generated_${revision}" include '*'
-                from "${common.projectDir.path}/src/universal/plugin-security.policy"
+                if (usesSecurityManager) {
+                    from "${common.projectDir.path}/src/universal/plugin-security.policy"
+                }
+                if (usesEntitlements) {
+                    from "${common.projectDir.path}/src/universal/entitlement-policy.yaml"
+                }
             }
 
             project.pluginZip.dependsOn("pluginZip_${revision}")
