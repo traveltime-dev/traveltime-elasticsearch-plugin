@@ -51,6 +51,9 @@ Defaults to `ONE_TO_MANY`.
 - `distanceOutput` **[since 7.10]**: name of the field that will hold the travel distances in the response. Cannot be used with `mode` set to `pt`.
 - `boost` **[optional]**: Floating point number used to multiply the relevance score of matching documents. This value cannot be negative. Defaults to `1.0`.
 
+The field may hold several points, for example the offices of a job offer. A document matches if any of its points can be reached within `limit`.
+Its score, `output` and `distanceOutput` all use the point with the shortest travel time, as `geo_distance` does with distances.
+
 ### Examples
 
 TravelTime plugin could be used as an alternative to ElasticSearch geo related queries, for example,

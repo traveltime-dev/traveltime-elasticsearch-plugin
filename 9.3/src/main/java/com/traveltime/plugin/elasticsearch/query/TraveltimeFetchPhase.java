@@ -58,9 +58,20 @@ public class TraveltimeFetchPhase implements FetchSubPhase {
       public void process(HitContext hitContext) throws IOException {
         val docValues = hitContext.reader().getSortedNumericDocValues(params.getField());
         if (docValues == null || !docValues.advanceExact(hitContext.docId())) return;
-        val point = docValues.nextValue();
-        if (!output.isEmpty() && times.times().containsKey(point)) {
-          int tt = times.times().get(point);
+        // A document can hold several points: report the one with the shortest time.
+        long point = 0;
+        int tt = -1;
+        for (int i = docValues.docValueCount(); i > 0; i--) {
+          long candidate = docValues.nextValue();
+          int time = times.times().getOrDefault(candidate, -1);
+          if (time >= 0 && (tt < 0 || time < tt)) {
+            tt = time;
+            point = candidate;
+          }
+        }
+        if (tt < 0) return;
+
+        if (!output.isEmpty()) {
           hitContext.hit().setDocumentField(new DocumentField(output, List.of(tt)));
         }
 

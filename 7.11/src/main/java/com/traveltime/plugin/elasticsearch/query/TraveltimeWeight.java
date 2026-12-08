@@ -146,8 +146,10 @@ public class TraveltimeWeight extends Weight {
       boolean anyCandidates = false;
       for (int doc = docs.nextDoc(); doc != DocIdSetIterator.NO_MORE_DOCS; doc = docs.nextDoc()) {
         if (liveDocs != null && !liveDocs.get(doc)) continue;
-        long point = values.nextValue();
-        if (seen.add(point)) points.add(point);
+        for (int i = values.docValueCount(); i > 0; i--) {
+          long point = values.nextValue();
+          if (seen.add(point)) points.add(point);
+        }
         candidates.grow(1).add(doc);
         anyCandidates = true;
       }

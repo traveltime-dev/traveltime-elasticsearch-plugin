@@ -37,13 +37,24 @@ public class TraveltimeScorer extends Scorer {
           protected boolean match(int doc) {
             try {
               points.advanceExact(doc);
-              time = pointToTime.getOrDefault(points.nextValue(), -1);
+              time = shortestTime(points, pointToTime);
             } catch (IOException e) {
               throw new UncheckedIOException(e);
             }
             return time >= 0;
           }
         };
+  }
+
+  /** The shortest time to any of the document's points, or -1 if none of them is reachable. */
+  private static int shortestTime(SortedNumericDocValues points, Long2IntMap pointToTime)
+      throws IOException {
+    int shortest = -1;
+    for (int i = points.docValueCount(); i > 0; i--) {
+      int time = pointToTime.getOrDefault(points.nextValue(), -1);
+      if (time >= 0 && (shortest < 0 || time < shortest)) shortest = time;
+    }
+    return shortest;
   }
 
   @Override
