@@ -23,10 +23,9 @@ You may additionally specify the following configuration options:
  - `traveltime.default.country`: the default country that  will be used if none is specified in the query.
  - `trabeltime.default.request_type`: the default request type that will be used if none is specified in the query. Defaults to `ONE_TO_MANY`.
  
-The following options are available since ES version 7.10 and control the cache that enables returning travel times in the response:
- - `traveltime.cache.size`: how many requests to cache (default: 50)
- - `traveltime.cache.expiry`: how long the travel times will be stored in the cache, in seconds (default: 60)
- - `traveltime.cache.cleanup.interval`: how often a background cleanup task will be run, in seconds (default: 120)
+The options `traveltime.cache.size`, `traveltime.cache.expiry` and `traveltime.cache.cleanup.interval` are deprecated and have no effect.
+Travel times returned in the response are now kept only for the duration of the search that fetched them.
+The options are still accepted, so existing configurations keep working.
 
 ## Querying data
 The traveltime query may only be used with fields that are indexed as `geo_point`. The query accepts the following configuration options:
