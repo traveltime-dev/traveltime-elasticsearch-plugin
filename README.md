@@ -36,7 +36,7 @@ The traveltime query may only be used with fields that are indexed as `geo_point
     - `"lat,lon"` string
     - geohash
 - `field`: **[mandatory]** name of the field (must be `geo_point` type) that will be used as the destination in the TravelTime query.
-- `limit`: **[mandatory]** the travel time limit in seconds (must be non-negative). If time to travel from origin to destination would take more than limit, such result would be excluded.
+- `limit`: **[mandatory]** the travel time limit in seconds (must be greater than zero). If time to travel from origin to destination would take more than limit, such result would be excluded.
 If the destination is unreachable, the result will be excluded as well.
 - `mode`: Transportation mode used in the search. One of: `pt`, `walking+ferry`, `cycling+ferry`, `driving+ferry`.
 Must be set either in the query or in as a default in the config.

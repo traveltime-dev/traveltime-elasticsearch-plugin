@@ -182,6 +182,8 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     if (!Objects.equals(this.country, other.country)) return false;
     if (!Objects.equals(this.prefilter, other.prefilter)) return false;
     if (!Objects.equals(this.output, other.output)) return false;
+    if (!Objects.equals(this.requestType, other.requestType)) return false;
+    if (!Objects.equals(this.distanceOutput, other.distanceOutput)) return false;
     return this.limit == other.limit;
   }
 
@@ -195,6 +197,8 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     result = result * PRIME + Objects.hashCode(this.country);
     result = result * PRIME + Objects.hashCode(this.prefilter);
     result = result * PRIME + Objects.hashCode(this.output);
+    result = result * PRIME + Objects.hashCode(this.requestType);
+    result = result * PRIME + Objects.hashCode(this.distanceOutput);
     result = result * PRIME + this.limit;
     return result;
   }
