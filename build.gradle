@@ -49,12 +49,12 @@ configure(subprojects - common) {
         implementation(common) {
             exclude group: 'org.apache.logging.log4j'
         }
-        implementation('com.traveltime:traveltime-sdk-java:2.0.0') {
+        implementation('com.traveltime:traveltime-sdk-java:2.8.1') {
             exclude group: 'com.fasterxml.jackson.core'
             exclude group: 'org.locationtech.jts'
         }
         implementation group: 'com.google.guava', name: 'guava', version: '33.4.0-jre'
-        implementation 'io.vavr:vavr:0.10.6'
+        implementation 'io.vavr:vavr:1.0.1'
         implementation group: 'it.unimi.dsi', name: 'fastutil', version: '8.5.15'
     }
 
@@ -74,6 +74,15 @@ configure(subprojects - common) {
         }
 
         project.task("pluginZip")
+
+        // What the plugin was built as, for the User-Agent of API requests (see ProtoFetcher). Every zip
+        // of a module shares its jar, so the Elasticsearch version is the module's, e.g. 9.6.
+        def buildInfo = project.task("buildInfo", type: WriteProperties) {
+            destinationFile = project.file("$buildDir/buildInfo/traveltime-build.properties")
+            property 'plugin.version', "${project.version}"
+            property 'elasticsearch.version', esVersion
+        }
+        project.jar.from(buildInfo)
 
         // Elasticsearch 8.18 replaced the Java SecurityManager with entitlements declared per plugin.
         // Only 8.18 and 9.0 can still fall back to the SecurityManager; later versions removed it.

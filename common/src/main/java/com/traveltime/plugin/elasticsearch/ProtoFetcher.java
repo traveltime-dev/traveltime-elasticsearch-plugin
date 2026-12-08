@@ -1,5 +1,6 @@
 package com.traveltime.plugin.elasticsearch;
 
+import com.traveltime.plugin.elasticsearch.util.TransportationMode;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.TravelTimeSDK;
 import com.traveltime.sdk.auth.TravelTimeCredentials;
@@ -16,11 +17,14 @@ import org.apache.commons.lang3.tuple.Pair;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.security.Permission;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Properties;
 import java.util.function.Supplier;
 
 public class ProtoFetcher {
@@ -28,6 +32,12 @@ public class ProtoFetcher {
    private final Supplier<Permission> permissionSupplier;
 
    private final Logger log = LogManager.getLogger();
+
+   /**
+    * Requests identify the plugin in their User-Agent, ahead of the SDK's own token:
+    * {@code traveltime-elasticsearch-plugin/v0.2.38_9.6 TravelTime-Java-SDK/2.8.1}.
+    */
+   private static final String APP_NAME = "traveltime-elasticsearch-plugin";
 
    private void logError(TravelTimeError left) {
       if (left instanceof IOError) {
@@ -48,10 +58,27 @@ public class ProtoFetcher {
       val auth = TravelTimeCredentials.builder().appId(id).apiKey(key).build();
       val builder = TravelTimeSDK.builder().baseProtoUri(uri).credentials(auth);
       this.permissionSupplier = permissionSupplier;
-      api = Util.elevate(builder::build, permissionSupplier);
+      api = Util.elevate(() -> builder.appInfo(APP_NAME, appVersion()).build(), permissionSupplier);
    }
 
-   public List<Integer> getTimes(Coordinates origin, List<Coordinates> destinations, int limit, com.traveltime.sdk.dto.requests.proto.Transportation mode, Country country, RequestType requestType) {
+   /**
+    * What the plugin was built as: its version and the Elasticsearch version of its module, e.g. v0.2.38_9.6.
+    * Both come from traveltime-build.properties, which the build puts in the module's jar; the running node is
+    * never asked. A character a User-Agent token can't hold, as a tag could, becomes '-', so the SDK never
+    * rejects it.
+    */
+   static String appVersion() {
+      Properties build = new Properties();
+      try (InputStream in = ProtoFetcher.class.getResourceAsStream("/traveltime-build.properties")) {
+         if (in != null) build.load(in);
+      } catch (IOException e) {
+         // Report the versions as unknown.
+      }
+      String version = build.getProperty("plugin.version", "unknown") + "_" + build.getProperty("elasticsearch.version", "unknown");
+      return version.replaceAll("[^!#$%&'*+.^_`|~0-9A-Za-z-]", "-");
+   }
+
+   public List<Integer> getTimes(Coordinates origin, List<Coordinates> destinations, int limit, TransportationMode mode, Country country, RequestType requestType) {
       if(destinations.isEmpty()) {
          return Collections.emptyList();
       }
@@ -60,7 +87,7 @@ public class ProtoFetcher {
          TimeFilterFastProtoRequest
             .builder()
             .country(country)
-            .transportation(mode)
+            .transportation(mode.getTransportation())
             .originCoordinate(origin)
             .destinationCoordinates(destinations)
             .travelTime(limit)
@@ -80,7 +107,7 @@ public class ProtoFetcher {
       );
    }
 
-   public Pair<List<Integer>, List<Integer>> getTimesAndDistances(Coordinates origin, List<Coordinates> destinations, int limit, com.traveltime.sdk.dto.requests.proto.Transportation mode, Country country, RequestType requestType) {
+   public Pair<List<Integer>, List<Integer>> getTimesAndDistances(Coordinates origin, List<Coordinates> destinations, int limit, TransportationMode mode, Country country, RequestType requestType) {
       if (destinations.isEmpty()) {
          return Pair.of(Collections.emptyList(), Collections.emptyList());
       }
@@ -89,7 +116,7 @@ public class ProtoFetcher {
          TimeFilterFastProtoRequest
             .builder()
             .country(country)
-            .transportation(mode)
+            .transportation(mode.getTransportation())
             .originCoordinate(origin)
             .destinationCoordinates(destinations)
             .travelTime(limit)

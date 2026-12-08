@@ -18,8 +18,8 @@ public final class Util {
       throw new UnsupportedOperationException("This is a utility class and cannot be instantiated");
    }
 
-   public static Optional<com.traveltime.sdk.dto.requests.proto.Transportation.Modes> findModeByName(String name) {
-      return Arrays.stream(com.traveltime.sdk.dto.requests.proto.Transportation.Modes.values()).filter(it -> it.getValue().equals(name)).findFirst();
+   public static Optional<TransportationMode> findModeByName(String name) {
+      return Arrays.stream(TransportationMode.values()).filter(it -> it.getValue().equals(name)).findFirst();
    }
 
    public static Optional<Country> findCountryByName(String name) {
@@ -30,8 +30,8 @@ public final class Util {
       return Arrays.stream(RequestType.values()).filter(it -> it.name().equals(name)).findFirst();
    }
 
-   public static boolean canUseDistance(com.traveltime.sdk.dto.requests.proto.Transportation transportation) {
-      return transportation != com.traveltime.sdk.dto.requests.proto.Transportation.Modes.PUBLIC_TRANSPORT;
+   public static boolean canUseDistance(TransportationMode mode) {
+      return mode != TransportationMode.PUBLIC_TRANSPORT;
    }
 
    public static <A> A time(Logger logger, Supplier<A> expr) {

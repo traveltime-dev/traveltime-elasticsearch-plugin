@@ -1,11 +1,11 @@
 package com.traveltime.plugin.elasticsearch.query;
 
 import com.traveltime.plugin.elasticsearch.TraveltimePlugin;
+import com.traveltime.plugin.elasticsearch.util.TransportationMode;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.dto.common.Coordinates;
 import com.traveltime.sdk.dto.requests.proto.Country;
 import com.traveltime.sdk.dto.requests.proto.RequestType;
-import com.traveltime.sdk.dto.requests.proto.Transportation;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Objects;
@@ -30,7 +30,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
   @NonNull private String field;
   @NonNull private GeoPoint origin;
   private int limit;
-  private Transportation.Modes mode;
+  private TransportationMode mode;
   private Country country;
   private RequestType requestType;
   private QueryBuilder prefilter;
@@ -54,7 +54,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     field = in.readString();
     origin = in.readGeoPoint();
     limit = in.readInt();
-    mode = in.readOptionalEnum(Transportation.Modes.class);
+    mode = in.readOptionalEnum(TransportationMode.class);
     String c = in.readOptionalString();
     if (c != null) country = Util.findCountryByName(c).orElseGet(() -> new Country.Custom(c));
     requestType = in.readOptionalEnum(RequestType.class);
@@ -120,7 +120,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
       throw new IllegalStateException("Traveltime api key must be set in the config");
     }
 
-    Optional<Transportation.Modes> defaultMode =
+    Optional<TransportationMode> defaultMode =
         TraveltimePlugin.DEFAULT_MODE.get(context.getIndexSettings().getSettings());
     Optional<Country> defaultCountry =
         TraveltimePlugin.DEFAULT_COUNTRY.get(context.getIndexSettings().getSettings());

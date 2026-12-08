@@ -3,10 +3,10 @@ package com.traveltime.plugin.elasticsearch;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeFetchPhase;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryBuilder;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryParser;
+import com.traveltime.plugin.elasticsearch.util.TransportationMode;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.dto.requests.proto.Country;
 import com.traveltime.sdk.dto.requests.proto.RequestType;
-import com.traveltime.sdk.dto.requests.proto.Transportation;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Collection;
@@ -25,7 +25,7 @@ public class TraveltimePlugin extends Plugin implements SearchPlugin {
   public static final Setting<String> API_KEY =
       Setting.simpleString(
           "traveltime.api.key", Setting.Property.NodeScope, Setting.Property.Filtered);
-  public static final Setting<Optional<Transportation.Modes>> DEFAULT_MODE =
+  public static final Setting<Optional<TransportationMode>> DEFAULT_MODE =
       new Setting<>(
           "traveltime.default.mode", s -> "", Util::findModeByName, Setting.Property.NodeScope);
   public static final Setting<Optional<Country>> DEFAULT_COUNTRY =
