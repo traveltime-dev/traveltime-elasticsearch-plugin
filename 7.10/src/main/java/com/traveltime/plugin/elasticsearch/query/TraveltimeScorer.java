@@ -2,81 +2,59 @@ package com.traveltime.plugin.elasticsearch.query;
 
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
 import java.io.IOException;
-import lombok.RequiredArgsConstructor;
+import java.io.UncheckedIOException;
+import org.apache.lucene.index.SortedNumericDocValues;
 import org.apache.lucene.search.DocIdSetIterator;
+import org.apache.lucene.search.FilteredDocIdSetIterator;
 import org.apache.lucene.search.Scorer;
+import org.apache.lucene.search.Weight;
 
+/** Matches the candidate documents whose point is reachable, scoring shorter times higher. */
 public class TraveltimeScorer extends Scorer {
-  protected final TraveltimeWeight weight;
-  private final Long2IntMap pointToTime;
-  private final TraveltimeFilteredDocs docs;
+  private final DocIdSetIterator docs;
+  private final int limit;
   private final float boost;
 
-  @RequiredArgsConstructor
-  private class TraveltimeFilteredDocs extends DocIdSetIterator {
-    private final TraveltimeWeight.FilteredIterator backing;
+  /** Travel time to the current document's point. */
+  private int time;
 
-    private long currentValue = 0;
-    private boolean currentValueDirty = true;
-
-    private void invalidateCurrentValue() {
-      currentValueDirty = true;
-    }
-
-    private void advanceValue() throws IOException {
-      if (currentValueDirty) {
-        currentValue = backing.nextValue();
-        currentValueDirty = false;
-      }
-    }
-
-    public long nextValue() throws IOException {
-      advanceValue();
-      return currentValue;
-    }
-
-    @Override
-    public int docID() {
-      return backing.docID();
-    }
-
-    @Override
-    public int nextDoc() throws IOException {
-      int id = backing.nextDoc();
-      invalidateCurrentValue();
-      while (id != DocIdSetIterator.NO_MORE_DOCS && !pointToTime.containsKey(nextValue())) {
-        id = backing.nextDoc();
-        invalidateCurrentValue();
-      }
-      return id;
-    }
-
-    @Override
-    public int advance(int target) throws IOException {
-      int id = backing.advance(target);
-      invalidateCurrentValue();
-      if (id != DocIdSetIterator.NO_MORE_DOCS && !pointToTime.containsKey(nextValue())) {
-        id = nextDoc();
-      }
-      return id;
-    }
-
-    @Override
-    public long cost() {
-      return backing.cost() * 1000;
-    }
+  /**
+   * @param candidates documents that all have a value in {@code points}
+   */
+  public TraveltimeScorer(
+      Weight weight,
+      DocIdSetIterator candidates,
+      SortedNumericDocValues points,
+      Long2IntMap pointToTime,
+      int limit,
+      float boost) {
+    super(weight);
+    this.limit = limit;
+    this.boost = boost;
+    this.docs =
+        new FilteredDocIdSetIterator(candidates) {
+          @Override
+          protected boolean match(int doc) {
+            try {
+              points.advanceExact(doc);
+              time = shortestTime(points, pointToTime);
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
+            return time >= 0;
+          }
+        };
   }
 
-  public TraveltimeScorer(
-      TraveltimeWeight w,
-      Long2IntMap coordToTime,
-      TraveltimeWeight.FilteredIterator docs,
-      float boost) {
-    super(w);
-    this.weight = w;
-    this.pointToTime = coordToTime;
-    this.docs = new TraveltimeFilteredDocs(docs);
-    this.boost = boost;
+  /** The shortest time to any of the document's points, or -1 if none of them is reachable. */
+  private static int shortestTime(SortedNumericDocValues points, Long2IntMap pointToTime)
+      throws IOException {
+    int shortest = -1;
+    for (int i = points.docValueCount(); i > 0; i--) {
+      int time = pointToTime.getOrDefault(points.nextValue(), -1);
+      if (time >= 0 && (shortest < 0 || time < shortest)) shortest = time;
+    }
+    return shortest;
   }
 
   @Override
@@ -84,16 +62,15 @@ public class TraveltimeScorer extends Scorer {
     return docs;
   }
 
+  /** The score at time zero, the highest {@link #score} returns. */
   @Override
   public float getMaxScore(int upTo) {
-    return 1;
+    return boost;
   }
 
   @Override
-  public float score() throws IOException {
-    int limit = weight.getTtQuery().getParams().getLimit();
-    int tt = pointToTime.getOrDefault(docs.nextValue(), limit + 1);
-    return (boost * (limit - tt + 1)) / (limit + 1);
+  public float score() {
+    return (boost * (limit - time + 1)) / (limit + 1);
   }
 
   @Override

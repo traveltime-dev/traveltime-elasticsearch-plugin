@@ -3,32 +3,19 @@ package com.traveltime.plugin.elasticsearch;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeFetchPhase;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryBuilder;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryParser;
+import com.traveltime.plugin.elasticsearch.query.TraveltimeSearchListener;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.dto.requests.proto.Country;
 import com.traveltime.sdk.dto.requests.proto.RequestType;
 import com.traveltime.sdk.dto.requests.proto.Transportation;
 import java.net.URI;
-import java.time.Duration;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Supplier;
-import org.elasticsearch.client.Client;
-import org.elasticsearch.cluster.metadata.IndexNameExpressionResolver;
-import org.elasticsearch.cluster.service.ClusterService;
-import org.elasticsearch.common.io.stream.NamedWriteableRegistry;
 import org.elasticsearch.common.settings.Setting;
-import org.elasticsearch.common.unit.TimeValue;
-import org.elasticsearch.common.xcontent.NamedXContentRegistry;
-import org.elasticsearch.env.Environment;
-import org.elasticsearch.env.NodeEnvironment;
+import org.elasticsearch.index.IndexModule;
 import org.elasticsearch.plugins.Plugin;
 import org.elasticsearch.plugins.SearchPlugin;
-import org.elasticsearch.repositories.RepositoriesService;
-import org.elasticsearch.script.ScriptService;
 import org.elasticsearch.search.fetch.FetchSubPhase;
-import org.elasticsearch.threadpool.ThreadPool;
-import org.elasticsearch.watcher.ResourceWatcherService;
 
 public class TraveltimePlugin extends Plugin implements SearchPlugin {
   public static final Setting<String> APP_ID =
@@ -59,54 +46,30 @@ public class TraveltimePlugin extends Plugin implements SearchPlugin {
           URI::create,
           Setting.Property.NodeScope);
 
+  // No longer used: travel times now live only as long as the search that fetched them (see
+  // TraveltimeSearchListener). Still registered, as deprecated, so that nodes whose configuration
+  // sets them keep starting.
   private static final Setting<Integer> CACHE_CLEANUP_INTERVAL =
-      Setting.intSetting("traveltime.cache.cleanup.interval", 120, 0, Setting.Property.NodeScope);
+      Setting.intSetting(
+          "traveltime.cache.cleanup.interval",
+          120,
+          0,
+          Setting.Property.NodeScope,
+          Setting.Property.Deprecated);
   private static final Setting<Integer> CACHE_EXPIRY =
-      Setting.intSetting("traveltime.cache.expiry", 60, 0, Setting.Property.NodeScope);
+      Setting.intSetting(
+          "traveltime.cache.expiry",
+          60,
+          0,
+          Setting.Property.NodeScope,
+          Setting.Property.Deprecated);
   private static final Setting<Integer> CACHE_SIZE =
-      Setting.intSetting("traveltime.cache.size", 50, 0, Setting.Property.NodeScope);
-
-  private void cleanUpAndReschedule(ThreadPool threadPool, TimeValue cleanupSeconds) {
-    TraveltimeCache.INSTANCE.cleanUp();
-    TraveltimeCache.DISTANCE.cleanUp();
-    threadPool.scheduleUnlessShuttingDown(
-        cleanupSeconds, "generic", () -> cleanUpAndReschedule(threadPool, cleanupSeconds));
-  }
+      Setting.intSetting(
+          "traveltime.cache.size", 50, 0, Setting.Property.NodeScope, Setting.Property.Deprecated);
 
   @Override
-  public Collection<Object> createComponents(
-      Client client,
-      ClusterService clusterService,
-      ThreadPool threadPool,
-      ResourceWatcherService resourceWatcherService,
-      ScriptService scriptService,
-      NamedXContentRegistry xContentRegistry,
-      Environment environment,
-      NodeEnvironment nodeEnvironment,
-      NamedWriteableRegistry namedWriteableRegistry,
-      IndexNameExpressionResolver indexNameExpressionResolver,
-      Supplier<RepositoriesService> repositoriesServiceSupplier) {
-    TimeValue cleanupSeconds =
-        TimeValue.timeValueSeconds(CACHE_CLEANUP_INTERVAL.get(environment.settings()));
-    Duration cacheExpiry = Duration.ofSeconds(CACHE_EXPIRY.get(environment.settings()));
-    Integer cacheSize = CACHE_SIZE.get(environment.settings());
-
-    TraveltimeCache.INSTANCE.setUp(cacheSize, cacheExpiry);
-    TraveltimeCache.DISTANCE.setUp(cacheSize, cacheExpiry);
-    cleanUpAndReschedule(threadPool, cleanupSeconds);
-
-    return super.createComponents(
-        client,
-        clusterService,
-        threadPool,
-        resourceWatcherService,
-        scriptService,
-        xContentRegistry,
-        environment,
-        nodeEnvironment,
-        namedWriteableRegistry,
-        indexNameExpressionResolver,
-        repositoriesServiceSupplier);
+  public void onIndexModule(IndexModule indexModule) {
+    indexModule.addSearchOperationListener(new TraveltimeSearchListener());
   }
 
   @Override

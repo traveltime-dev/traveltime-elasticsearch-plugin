@@ -171,7 +171,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     Query prefilterQuery = prefilter != null ? prefilter.toQuery(context) : null;
 
     return new TraveltimeSearchQuery(
-        params, prefilterQuery, output, distanceOutput, appUri, appId, apiKey);
+        params, prefilterQuery, output, distanceOutput, appUri, appId, apiKey, new TimesHolder());
   }
 
   @Override

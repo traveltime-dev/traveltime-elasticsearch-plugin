@@ -3,21 +3,19 @@ package com.traveltime.plugin.elasticsearch;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeFetchPhase;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryBuilder;
 import com.traveltime.plugin.elasticsearch.query.TraveltimeQueryParser;
+import com.traveltime.plugin.elasticsearch.query.TraveltimeSearchListener;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.dto.requests.proto.Country;
 import com.traveltime.sdk.dto.requests.proto.RequestType;
 import com.traveltime.sdk.dto.requests.proto.Transportation;
 import java.net.URI;
-import java.time.Duration;
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.elasticsearch.common.settings.Setting;
-import org.elasticsearch.core.TimeValue;
+import org.elasticsearch.index.IndexModule;
 import org.elasticsearch.plugins.Plugin;
 import org.elasticsearch.plugins.SearchPlugin;
 import org.elasticsearch.search.fetch.FetchSubPhase;
-import org.elasticsearch.threadpool.ThreadPool;
 
 public class TraveltimePlugin extends Plugin implements SearchPlugin {
   public static final Setting<String> APP_ID =
@@ -48,36 +46,30 @@ public class TraveltimePlugin extends Plugin implements SearchPlugin {
           URI::create,
           Setting.Property.NodeScope);
 
+  // No longer used: travel times now live only as long as the search that fetched them (see
+  // TraveltimeSearchListener). Still registered, as deprecated, so that nodes whose configuration
+  // sets them keep starting.
   private static final Setting<Integer> CACHE_CLEANUP_INTERVAL =
-      Setting.intSetting("traveltime.cache.cleanup.interval", 120, 0, Setting.Property.NodeScope);
+      Setting.intSetting(
+          "traveltime.cache.cleanup.interval",
+          120,
+          0,
+          Setting.Property.NodeScope,
+          Setting.Property.Deprecated);
   private static final Setting<Integer> CACHE_EXPIRY =
-      Setting.intSetting("traveltime.cache.expiry", 60, 0, Setting.Property.NodeScope);
+      Setting.intSetting(
+          "traveltime.cache.expiry",
+          60,
+          0,
+          Setting.Property.NodeScope,
+          Setting.Property.Deprecated);
   private static final Setting<Integer> CACHE_SIZE =
-      Setting.intSetting("traveltime.cache.size", 50, 0, Setting.Property.NodeScope);
-
-  private void cleanUpAndReschedule(ThreadPool threadPool, TimeValue cleanupSeconds) {
-    TraveltimeCache.INSTANCE.cleanUp();
-    TraveltimeCache.DISTANCE.cleanUp();
-    threadPool.scheduleUnlessShuttingDown(
-        cleanupSeconds,
-        threadPool.generic(),
-        () -> cleanUpAndReschedule(threadPool, cleanupSeconds));
-  }
+      Setting.intSetting(
+          "traveltime.cache.size", 50, 0, Setting.Property.NodeScope, Setting.Property.Deprecated);
 
   @Override
-  public Collection<?> createComponents(PluginServices pluginServices) {
-    TimeValue cleanupSeconds =
-        TimeValue.timeValueSeconds(
-            CACHE_CLEANUP_INTERVAL.get(pluginServices.environment().settings()));
-    Duration cacheExpiry =
-        Duration.ofSeconds(CACHE_EXPIRY.get(pluginServices.environment().settings()));
-    Integer cacheSize = CACHE_SIZE.get(pluginServices.environment().settings());
-
-    TraveltimeCache.INSTANCE.setUp(cacheSize, cacheExpiry);
-    TraveltimeCache.DISTANCE.setUp(cacheSize, cacheExpiry);
-    cleanUpAndReschedule(pluginServices.threadPool(), cleanupSeconds);
-
-    return super.createComponents(pluginServices);
+  public void onIndexModule(IndexModule indexModule) {
+    indexModule.addSearchOperationListener(new TraveltimeSearchListener());
   }
 
   @Override

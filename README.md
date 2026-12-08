@@ -23,11 +23,6 @@ You may additionally specify the following configuration options:
  - `traveltime.default.country`: the default country that  will be used if none is specified in the query.
  - `trabeltime.default.request_type`: the default request type that will be used if none is specified in the query. Defaults to `ONE_TO_MANY`.
  
-The following options are available since ES version 7.10 and control the cache that enables returning travel times in the response:
- - `traveltime.cache.size`: how many requests to cache (default: 50)
- - `traveltime.cache.expiry`: how long the travel times will be stored in the cache, in seconds (default: 60)
- - `traveltime.cache.cleanup.interval`: how often a background cleanup task will be run, in seconds (default: 120)
-
 ## Querying data
 The traveltime query may only be used with fields that are indexed as `geo_point`. The query accepts the following configuration options:
 - `origin`: **[mandatory]** the point from which travel time will be measured. The accepted formats are:
@@ -51,6 +46,9 @@ Defaults to `ONE_TO_MANY`.
 - `output`: **[since 7.10]** name of the field that will hold the travel times in the response
 - `distanceOutput` **[since 7.10]**: name of the field that will hold the travel distances in the response. Cannot be used with `mode` set to `pt`.
 - `boost` **[optional]**: Floating point number used to multiply the relevance score of matching documents. This value cannot be negative. Defaults to `1.0`.
+
+The field may hold several points, for example the offices of a job offer. A document matches if any of its points can be reached within `limit`.
+Its score, `output` and `distanceOutput` all use the point with the shortest travel time, as `geo_distance` does with distances.
 
 ### Examples
 
