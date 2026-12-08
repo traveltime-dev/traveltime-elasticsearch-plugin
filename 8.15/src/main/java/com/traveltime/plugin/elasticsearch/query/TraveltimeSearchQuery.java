@@ -62,7 +62,9 @@ public class TraveltimeSearchQuery extends Query {
   public Weight createWeight(IndexSearcher searcher, ScoreMode scoreMode, float boost)
       throws IOException {
     Weight prefilterWeight =
-        prefilter != null ? prefilter.createWeight(searcher, scoreMode, boost) : null;
+        prefilter != null
+            ? searcher.createWeight(prefilter, ScoreMode.COMPLETE_NO_SCORES, 1f)
+            : null;
     return new TraveltimeWeight(this, prefilterWeight, boost);
   }
 
