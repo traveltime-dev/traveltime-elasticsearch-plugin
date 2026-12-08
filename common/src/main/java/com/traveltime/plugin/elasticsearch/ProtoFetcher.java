@@ -1,6 +1,5 @@
 package com.traveltime.plugin.elasticsearch;
 
-import com.traveltime.plugin.elasticsearch.util.TransportationMode;
 import com.traveltime.plugin.elasticsearch.util.Util;
 import com.traveltime.sdk.TravelTimeSDK;
 import com.traveltime.sdk.auth.TravelTimeCredentials;
@@ -78,7 +77,7 @@ public class ProtoFetcher {
       return version.replaceAll("[^!#$%&'*+.^_`|~0-9A-Za-z-]", "-");
    }
 
-   public List<Integer> getTimes(Coordinates origin, List<Coordinates> destinations, int limit, TransportationMode mode, Country country, RequestType requestType) {
+   public List<Integer> getTimes(Coordinates origin, List<Coordinates> destinations, int limit, com.traveltime.sdk.dto.requests.proto.Transportation mode, Country country, RequestType requestType) {
       if(destinations.isEmpty()) {
          return Collections.emptyList();
       }
@@ -87,7 +86,7 @@ public class ProtoFetcher {
          TimeFilterFastProtoRequest
             .builder()
             .country(country)
-            .transportation(mode.getTransportation())
+            .transportation(mode)
             .originCoordinate(origin)
             .destinationCoordinates(destinations)
             .travelTime(limit)
@@ -107,7 +106,7 @@ public class ProtoFetcher {
       );
    }
 
-   public Pair<List<Integer>, List<Integer>> getTimesAndDistances(Coordinates origin, List<Coordinates> destinations, int limit, TransportationMode mode, Country country, RequestType requestType) {
+   public Pair<List<Integer>, List<Integer>> getTimesAndDistances(Coordinates origin, List<Coordinates> destinations, int limit, com.traveltime.sdk.dto.requests.proto.Transportation mode, Country country, RequestType requestType) {
       if (destinations.isEmpty()) {
          return Pair.of(Collections.emptyList(), Collections.emptyList());
       }
@@ -116,7 +115,7 @@ public class ProtoFetcher {
          TimeFilterFastProtoRequest
             .builder()
             .country(country)
-            .transportation(mode.getTransportation())
+            .transportation(mode)
             .originCoordinate(origin)
             .destinationCoordinates(destinations)
             .travelTime(limit)
