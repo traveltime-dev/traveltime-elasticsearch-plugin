@@ -58,7 +58,7 @@ public class TraveltimePlugin extends Plugin implements SearchPlugin {
   public static final Setting<URI> API_URI =
       new Setting<>(
           "traveltime.api.uri",
-          s -> "https://proto.api.traveltimeapp.com/api/v2/",
+          s -> "https://proto.api.traveltimeapp.com/api/v3/",
           URI::create,
           Setting.Property.NodeScope);
 
