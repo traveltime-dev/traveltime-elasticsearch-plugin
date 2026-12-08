@@ -1,1 +1,1 @@
-buildPlugin(this, '7.17', revisions(17))
+buildPlugin(this, '7.17', revisions(29))
