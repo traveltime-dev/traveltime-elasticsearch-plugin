@@ -1,0 +1,6 @@
+buildPlugin(this, '8.19', revisions(26))
+
+compileJava {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
