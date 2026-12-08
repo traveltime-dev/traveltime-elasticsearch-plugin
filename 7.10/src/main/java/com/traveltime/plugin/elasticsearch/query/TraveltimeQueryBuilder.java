@@ -67,7 +67,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     if (in.readBoolean()) {
       requestType = in.readEnum(RequestType.class);
     } else {
-      mode = null;
+      requestType = null;
     }
     prefilter = in.readOptionalNamedWriteable(QueryBuilder.class);
     output = in.readString();
