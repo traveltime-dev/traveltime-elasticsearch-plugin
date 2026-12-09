@@ -63,6 +63,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     requestType = in.readOptionalEnum(RequestType.class);
     prefilter = in.readOptionalNamedWriteable(QueryBuilder.class);
     output = in.readString();
+    distanceOutput = in.readString();
   }
 
   @Override
