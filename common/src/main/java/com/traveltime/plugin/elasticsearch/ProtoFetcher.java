@@ -30,7 +30,7 @@ public class ProtoFetcher {
    private final TravelTimeSDK api;
    private final Supplier<Permission> permissionSupplier;
 
-   private final Logger log = LogManager.getLogger();
+   private static final Logger log = LogManager.getLogger();
 
    /**
     * Requests identify the plugin in their User-Agent, ahead of the SDK's own token:
@@ -70,8 +70,9 @@ public class ProtoFetcher {
       Properties build = new Properties();
       try (InputStream in = ProtoFetcher.class.getResourceAsStream("/traveltime-build.properties")) {
          if (in != null) build.load(in);
+         else log.warn("The plugin's jar has no traveltime-build.properties, so API requests give its version as unknown");
       } catch (IOException e) {
-         // Report the versions as unknown.
+         log.warn("Could not read traveltime-build.properties, so API requests give the plugin's version as unknown", e);
       }
       String version = build.getProperty("plugin.version", "unknown") + "_" + build.getProperty("elasticsearch.version", "unknown");
       return version.replaceAll("[^!#$%&'*+.^_`|~0-9A-Za-z-]", "-");
