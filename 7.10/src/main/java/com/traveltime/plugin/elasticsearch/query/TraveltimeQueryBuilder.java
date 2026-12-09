@@ -28,7 +28,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
   @NonNull private String field;
   @NonNull private GeoPoint origin;
   private int limit;
-  private Transportation.Modes mode;
+  private Transportation mode;
   private Country country;
   private RequestType requestType;
   private QueryBuilder prefilter;
@@ -53,7 +53,8 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     origin = in.readGeoPoint();
     limit = in.readInt();
     if (in.readBoolean()) {
-      mode = in.readEnum(Transportation.Modes.class);
+      int m = in.readVInt();
+      mode = Util.findModeByIndex(m).orElseThrow(() -> new IOException("Unknown mode: " + m));
     } else {
       mode = null;
     }
@@ -66,7 +67,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     if (in.readBoolean()) {
       requestType = in.readEnum(RequestType.class);
     } else {
-      mode = null;
+      requestType = null;
     }
     prefilter = in.readOptionalNamedWriteable(QueryBuilder.class);
     output = in.readString();
@@ -79,7 +80,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     out.writeGeoPoint(origin);
     out.writeInt(limit);
     out.writeBoolean(mode != null);
-    if (mode != null) out.writeEnum(mode);
+    if (mode != null) out.writeVInt(Util.modeIndex(mode));
     out.writeBoolean(country != null);
     if (country != null) out.writeString(country.getValue());
     out.writeBoolean(requestType != null);
@@ -94,7 +95,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     builder.field("field", field);
     builder.field("origin", origin);
     builder.field("limit", limit);
-    builder.field("mode", mode == null ? null : mode.getValue());
+    builder.field("mode", mode == null ? null : mode.getType().getValue());
     builder.field("country", country == null ? null : country.getValue());
     builder.field("prefilter", prefilter);
     builder.field("output", output);
@@ -133,7 +134,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
       throw new IllegalStateException("Traveltime api key must be set in the config");
     }
 
-    Optional<Transportation.Modes> defaultMode =
+    Optional<Transportation> defaultMode =
         TraveltimePlugin.DEFAULT_MODE.get(context.getIndexSettings().getSettings());
     Optional<Country> defaultCountry =
         TraveltimePlugin.DEFAULT_COUNTRY.get(context.getIndexSettings().getSettings());

@@ -18,6 +18,8 @@ You **must** specify the following configuration keys for the authentication:
  - `traveltime.app.id`: this is you API app id.
  - `traveltime.api.key`: this is the api key that corresponds to the app id.
 
+Requests to the TravelTime API name the plugin version and the Elasticsearch version it was built for in their `User-Agent` header, for example `traveltime-elasticsearch-plugin/v0.2.38_8.17 TravelTime-Java-SDK/2.8.1`.
+
 You may additionally specify the following configuration options:
  - `traveltime.default.mode`: the default transportation mode that will be used if none is specified in the query.
  - `traveltime.default.country`: the default country that  will be used if none is specified in the query.
