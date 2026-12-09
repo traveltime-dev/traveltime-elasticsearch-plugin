@@ -23,6 +23,9 @@ public final class Util {
    /**
     * The modes a query can name. Not all of the SDK's: its driving and public transport mode has the same name as
     * public transport, "pt".
+    * <p>
+    * Nodes send each other a mode as its position here, so the order is SDK 2.0's enum, whose ordinal earlier
+    * releases sent. A new mode goes at the end.
     */
    private static final List<Transportation> MODES = Arrays.asList(
       Transportation.Modes.PUBLIC_TRANSPORT,
@@ -36,6 +39,15 @@ public final class Util {
 
    public static Optional<Transportation> findModeByName(String name) {
       return MODES.stream().filter(it -> it.getType().getValue().equals(name)).findFirst();
+   }
+
+   /** What nodes send each other for a mode: its position in {@link #MODES}. */
+   public static int modeIndex(Transportation mode) {
+      return MODES.indexOf(mode);
+   }
+
+   public static Optional<Transportation> findModeByIndex(int index) {
+      return index >= 0 && index < MODES.size() ? Optional.of(MODES.get(index)) : Optional.empty();
    }
 
    public static Optional<Country> findCountryByName(String name) {

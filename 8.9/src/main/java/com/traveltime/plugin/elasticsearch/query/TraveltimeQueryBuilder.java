@@ -53,9 +53,9 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     field = in.readString();
     origin = in.readGeoPoint();
     limit = in.readInt();
-    String m = in.readOptionalString();
+    Integer m = in.readOptionalVInt();
     if (m != null) {
-      mode = Util.findModeByName(m).orElseThrow(() -> new IOException("Unknown mode: " + m));
+      mode = Util.findModeByIndex(m).orElseThrow(() -> new IOException("Unknown mode: " + m));
     }
     String c = in.readOptionalString();
     if (c != null) country = Util.findCountryByName(c).orElseGet(() -> new Country.Custom(c));
@@ -70,7 +70,7 @@ public class TraveltimeQueryBuilder extends AbstractQueryBuilder<TraveltimeQuery
     out.writeString(field);
     out.writeGeoPoint(origin);
     out.writeInt(limit);
-    out.writeOptionalString(mode == null ? null : mode.getType().getValue());
+    out.writeOptionalVInt(mode == null ? null : Util.modeIndex(mode));
     out.writeOptionalString(country == null ? null : country.getValue());
     out.writeOptionalEnum(requestType);
     out.writeOptionalNamedWriteable(prefilter);
