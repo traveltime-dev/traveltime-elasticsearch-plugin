@@ -2,13 +2,13 @@ buildscript {
     repositories {
         gradlePluginPortal()
         maven {
-            url "https://plugins.gradle.org/m2/"
+            url = "https://plugins.gradle.org/m2/"
         }
     }
 
     dependencies {
-        classpath "io.freefair.gradle:lombok-plugin:8.12.1"
-        classpath "com.diffplug.spotless:spotless-plugin-gradle:7.0.2"
+        classpath "io.freefair.gradle:lombok-plugin:9.8.3"
+        classpath "com.diffplug.spotless:spotless-plugin-gradle:8.12.0"
     }
 }
 
@@ -37,7 +37,7 @@ configure(subprojects - common) {
         java {
             // Only the module's own files: spotless refuses the tests the modules share from common.
             target 'src/**/*.java'
-            googleJavaFormat('1.23.0').reflowLongStrings()
+            googleJavaFormat('2.0.0').reflowLongStrings()
             formatAnnotations()
         }
     }
@@ -48,16 +48,10 @@ configure(subprojects - common) {
     }
 
     dependencies {
-        implementation(common) {
+        // common declares the SDK and the other libraries the plugin ships.
+        implementation(project(':common')) {
             exclude group: 'org.apache.logging.log4j'
         }
-        implementation('com.traveltime:traveltime-sdk-java:2.8.1') {
-            exclude group: 'com.fasterxml.jackson.core'
-            exclude group: 'org.locationtech.jts'
-        }
-        implementation group: 'com.google.guava', name: 'guava', version: '33.8.0-jre'
-        implementation 'io.vavr:vavr:1.1.0'
-        implementation group: 'it.unimi.dsi', name: 'fastutil', version: '8.5.19'
 
         testImplementation platform('org.junit:junit-bom:5.14.5')
         testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -116,7 +110,7 @@ configure(subprojects - common) {
 
             project.task("pluginZip_${revision}", dependsOn: [project.jar, "makeProperties_${revision}"], type: Zip) {
                 archiveFileName = rootProject.name + "_${project.version}_${esVersion}.${revision}.zip"
-                setDestinationDirectory(rootProject.distsDirectory)
+                setDestinationDirectory(rootProject.base.distsDirectory)
                 from project.jar
 
                 from configurations.runtimeClasspath
@@ -147,28 +141,28 @@ configure(subprojects - common) {
         }
 
         task("testZip", type: Copy, dependsOn: "pluginZip_0") {
-            from rootProject.distsDirectory.file("${rootProject.name + "_${project.version}_${esVersion}.0.zip"}").get()
-            into project.distsDirectory
+            from rootProject.base.distsDirectory.file("${rootProject.name + "_${project.version}_${esVersion}.0.zip"}").get()
+            into project.base.distsDirectory
         }
 
         task("wait_script", type: Copy) {
             from "${common.projectDir.path}/src/universal/wait-for-startup.sh"
-            into project.distsDirectory
+            into project.base.distsDirectory
         }
 
         task("test_data", type: Copy) {
             from "${common.projectDir.path}/src/universal/part0"
-            into project.distsDirectory
+            into project.base.distsDirectory
         }
 
         task("load_script", type: Copy) {
             from "${common.projectDir.path}/src/universal/load-data.sh"
-            into project.distsDirectory
+            into project.base.distsDirectory
         }
 
         task("mock_server", type: Copy) {
             from "${common.projectDir.path}/bin/mock-proto-server"
-            into project.distsDirectory
+            into project.base.distsDirectory
         }
 
         def imageName = "${project.version.toString().toLowerCase()}_${esVersion}-test"
@@ -181,19 +175,19 @@ configure(subprojects - common) {
         // CI runs only dockerTest, so it runs the module's tests first.
         task("dockerTest", type: Exec, dependsOn: ["test", "dockerBuildTest"] ) {
             environment "IMAGE_NAME", imageName
-            workingDir project.distsDirectory
+            workingDir project.base.distsDirectory
             commandLine "bash", "${common.projectDir.path}/src/universal/run-tests.sh"
         }
 
         (1..4).each { testCase ->
             def request = task("test_case_${testCase}_request", type:Copy) {
                 from "${common.projectDir.path}/src/universal/test_case_${testCase}.json"
-                into project.distsDirectory
+                into project.base.distsDirectory
             }
 
             def expected = task("test_case_${testCase}_expected", type:Copy) {
                 from "${common.projectDir.path}/src/universal/expected_results_${testCase}"
-                into project.distsDirectory
+                into project.base.distsDirectory
             }
 
             dockerBuildTest.dependsOn(request)
