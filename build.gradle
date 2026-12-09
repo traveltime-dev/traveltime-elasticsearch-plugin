@@ -53,9 +53,9 @@ configure(subprojects - common) {
             exclude group: 'com.fasterxml.jackson.core'
             exclude group: 'org.locationtech.jts'
         }
-        implementation group: 'com.google.guava', name: 'guava', version: '33.4.0-jre'
-        implementation 'io.vavr:vavr:1.0.1'
-        implementation group: 'it.unimi.dsi', name: 'fastutil', version: '8.5.15'
+        implementation group: 'com.google.guava', name: 'guava', version: '33.8.0-jre'
+        implementation 'io.vavr:vavr:1.1.0'
+        implementation group: 'it.unimi.dsi', name: 'fastutil', version: '8.5.19'
     }
 
     ext.revisions = { version, snapshot = true ->
